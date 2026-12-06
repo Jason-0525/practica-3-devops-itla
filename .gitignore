@@ -1,3 +1,10 @@
 node_modules/
 coverage/
-package-lock.json
+
+# Base de datos SQLite
+data/
+
+# Archivos de base de datos
+*.db
+*.db-shm
+*.db-wal

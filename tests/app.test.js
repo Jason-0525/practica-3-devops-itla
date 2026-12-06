@@ -1,9 +1,39 @@
 const request = require('supertest');
 const { createApp } = require('../src/app');
+const path = require('path');
+const os = require('os');
 
 describe('API de tareas', () => {
   let app;
   beforeEach(() => { app = createApp(); });
+
+
+  test('PATCH permite volver a marcar una tarea como pendiente', async () => {
+    await request(app)
+      .post('/api/tareas')
+      .send({ titulo: 'Probar cambio de estado' });
+
+    await request(app).patch('/api/tareas/1');
+    const r = await request(app).patch('/api/tareas/1');
+
+    expect(r.status).toBe(200);
+    expect(r.body.completada).toBe(false);
+  });
+
+  test('SQLite crea la carpeta para una base de datos persistente', async () => {
+    const dbPath = path.join(
+      os.tmpdir(),
+      `devops-itla-${Date.now()}`,
+      'tareas.db'
+    );
+
+    const appConArchivo = createApp({ dbPath });
+    const r = await request(appConArchivo).get('/health');
+
+    expect(r.status).toBe(200);
+    expect(r.body.estado).toBe('ok');
+  });
+
 
   test('GET /health responde ok', async () => {
     const r = await request(app).get('/health');
