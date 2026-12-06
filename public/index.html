@@ -15,27 +15,84 @@
   <p id="aviso">Versión estática (GitHub Pages). Ejecuta <code>npm start</code> para usar la API.</p>
   <form id="f"><input id="t" placeholder="Nueva tarea" required><button>Agregar</button></form>
   <ul id="l"></ul>
+  
   <script>
-    const l = document.getElementById('l');
-    async function cargar() {
-      try {
-        const r = await fetch('/api/tareas'); if (!r.ok) throw 0;
-        document.getElementById('aviso').hidden = true;
-        l.innerHTML = '';
-        (await r.json()).forEach(t => {
-          const li = document.createElement('li'); li.textContent = t.titulo;
-          if (t.completada) li.className = 'hecha';
-          li.onclick = async () => { await fetch('/api/tareas/' + t.id, { method: 'PATCH' }); cargar(); };
-          l.appendChild(li);
+      const l = document.getElementById('l');
+
+      async function cargar() {
+        try {
+          const r = await fetch('/api/tareas');
+          if (!r.ok) throw 0;
+
+          document.getElementById('aviso').hidden = true;
+          l.innerHTML = '';
+
+          (await r.json()).forEach(t => {
+            const li = document.createElement('li');
+
+            const titulo = document.createElement('span');
+            titulo.textContent = t.titulo;
+
+            if (t.completada) li.className = 'hecha';
+
+            // Marcar como completada o pendiente
+            titulo.onclick = async () => {
+              await fetch('/api/tareas/' + t.id, {
+                method: 'PATCH'
+              });
+              cargar();
+           };
+
+            // Botón para eliminar
+            const botonEliminar = document.createElement('button');
+            botonEliminar.textContent = 'Eliminar';
+            botonEliminar.type = 'button';
+
+            botonEliminar.onclick = async (e) => {
+              e.stopPropagation();
+
+              if (!confirm('¿Seguro que deseas eliminar esta tarea?')) {
+                return;
+             }
+
+              const respuesta = await fetch('/api/tareas/' + t.id, {
+                method: 'DELETE'
+              });
+
+              if (respuesta.ok) {
+                cargar();
+              } else {
+                alert('No se pudo eliminar la tarea.');
+              }
+            };
+
+            li.appendChild(titulo);
+            li.appendChild(botonEliminar);
+            l.appendChild(li);
+          });
+
+        } catch (e) {
+          /* sin API: modo estático */
+        } 
+      }
+
+      document.getElementById('f').onsubmit = async e => {
+        e.preventDefault();
+
+        await fetch('/api/tareas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            titulo: document.getElementById('t').value
+          })
         });
-      } catch (e) { /* sin API: modo estático */ }
-    }
-    document.getElementById('f').onsubmit = async e => {
-      e.preventDefault();
-      await fetch('/api/tareas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ titulo: document.getElementById('t').value }) });
-      document.getElementById('t').value = ''; cargar();
-    };
-    cargar();
+
+        document.getElementById('t').value = '';
+        cargar();
+      };
+
+      cargar();
   </script>
+
 </body>
 </html>
